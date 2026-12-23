@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>運用・自動更新・LLM活用ガイド</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1ea; --surface:#ffffff; --surface2:#e2e8da; --ink:#1c2416; --muted:#4c5a42;
+  --line:#c3cdb6; --navy:#3f5a2a; --navy-soft:#e3ead8; --accent:#b42318; --accent-soft:#fbeae7;
+  --amber:#8a5a00; --amber-soft:#fdf0d5; --code-bg:#162012; --code-ink:#e6efdd;
+  --node:#ffffff; --node-line:#7d9070; --radius:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#12160f; --surface:#1c2217; --surface2:#28311f; --ink:#edf3e6; --muted:#b3c2a4;
+    --line:#3a4630; --navy:#a8c686; --navy-soft:#243018; --accent:#f0937f; --accent-soft:#3b2320;
+    --amber:#eebd6b; --amber-soft:#38300f; --code-bg:#0c120a; --code-ink:#e6efdd;
+    --node:#28311f; --node-line:#7d9070;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto} *{transition:none!important}}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"IBM Plex Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+  font-size:17px; line-height:1.85;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+button{font:inherit;cursor:pointer;min-height:44px}
+.wrap{max-width:920px;margin:0 auto;padding:0 22px 80px}
+
+.hero{padding:48px 0 4px}
+.hero .tag{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--navy);font-weight:600;letter-spacing:.06em}
+.hero h1{font-size:clamp(30px,6vw,44px);line-height:1.3;margin:12px 0 16px;font-weight:700}
+.hero h1 .hl{color:var(--navy)}
+.hero p.lead{font-size:clamp(17px,2.8vw,19.5px);margin:0;max-width:42em}
+.hero p.lead strong{background:linear-gradient(transparent 62%,var(--amber-soft) 62%)}
+
+section{margin-top:64px}
+h2{font-size:clamp(24px,4.4vw,31px);margin:0 0 8px;line-height:1.4}
+h2 .no{font-family:"IBM Plex Mono",monospace;color:var(--navy);font-size:.68em;margin-right:12px}
+.sub{color:var(--muted);margin:0 0 24px;max-width:46em}
+h3{font-size:19px;margin:30px 0 10px}
+p{margin:0 0 14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px 26px}
+.card h3{margin-top:0}
+.callout{background:var(--navy-soft);border-radius:var(--radius);padding:20px 24px;margin:24px 0}
+.callout p:last-child{margin-bottom:0}
+code.inline{font-family:"IBM Plex Mono",monospace;font-size:.88em;background:var(--surface2);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+
+.flow{list-style:none;counter-reset:f;margin:18px 0 4px;padding:0;display:grid;gap:12px}
+.flow li{position:relative;padding-left:52px}
+.flow li::before{
+  counter-increment:f;content:counter(f);position:absolute;left:0;top:2px;
+  width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;
+  font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:15px;
+  display:flex;align-items:center;justify-content:center;
+}
+@media (prefers-color-scheme: dark){.flow li::before{color:#141c0e}}
+.flow b{display:block;font-size:17.5px}
+.flow span{color:var(--muted);font-size:15.5px;line-height:1.7;display:block}
+.qa{margin:0;padding-left:1.3em}
+.qa li{margin-bottom:6px}
+.qa li::marker{color:var(--navy);font-weight:700}
+
+.rows{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.rows .row{display:grid;grid-template-columns:190px 1fr;gap:18px;padding:16px 22px;border-bottom:1px solid var(--line)}
+.rows .row:last-child{border-bottom:none}
+.rows .row b{font-size:16px}
+.rows .row b small{display:block;color:var(--muted);font-weight:400;font-size:13px;line-height:1.55;margin-top:2px}
+.rows .row p{margin:0;font-size:15.5px;line-height:1.75}
+
+.graphbox{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.graphbox svg{width:100%;height:auto;display:block}
+.edge{stroke:var(--node-line);stroke-width:2;fill:none}
+.edge-label{font-size:14px;fill:var(--muted);font-family:"IBM Plex Sans JP",sans-serif}
+.node{cursor:pointer}
+.node rect{fill:var(--node);stroke:var(--node-line);stroke-width:2}
+.node text{font-size:19px;font-weight:700;fill:var(--ink);text-anchor:middle;font-family:"IBM Plex Sans JP",sans-serif}
+.node .en{font-size:11.5px;font-weight:400;fill:var(--muted);font-family:"IBM Plex Mono",monospace}
+.node:hover rect,.node:focus rect{stroke:var(--navy)}
+.node.active rect{stroke:var(--accent);stroke-width:3.5}
+.derived{opacity:0;transition:opacity .45s}
+.derived.show{opacity:1}
+.derived path{stroke:var(--accent);stroke-width:2.6;stroke-dasharray:8 5;fill:none}
+.derived text{font-size:15px;font-weight:700;fill:var(--accent);font-family:"IBM Plex Sans JP",sans-serif}
+.graph-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
+.btn{border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:999px;padding:9px 22px;font-weight:700;font-size:15.5px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme: dark){.btn.primary{color:#1a0f0d}}
+.btn[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+@media (prefers-color-scheme: dark){.btn[aria-pressed="true"]{color:#141c0e}}
+.node-panel{margin-top:16px;background:var(--navy-soft);border-radius:var(--radius);padding:16px 20px;font-size:16px}
+.node-panel b{font-size:17px}
+.node-panel .ex{display:block;margin-top:4px;color:var(--muted);font-size:15px}
+.infer-note{margin-top:14px;font-size:15.5px;display:none}
+.infer-note.show{display:block}
+.infer-note .triple{font-family:"IBM Plex Mono",monospace;font-size:14px;line-height:1.8;background:var(--accent-soft);border-radius:10px;padding:10px 14px;display:block;margin:8px 0;overflow-wrap:anywhere}
+
+.step{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px 26px;margin-bottom:18px}
+.step-head{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
+.step-head .n{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:14px;color:#fff;background:var(--navy);border-radius:8px;padding:2px 12px;white-space:nowrap}
+@media (prefers-color-scheme: dark){.step-head .n{color:#141c0e}}
+.step-head h3{margin:0;font-size:21px}
+.step-head .time{margin-left:auto;font-size:13.5px;color:var(--muted);font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+.step .goal{margin:0 0 14px;color:var(--muted)}
+.step ul{margin:0 0 14px;padding-left:1.25em}
+.step li{margin-bottom:5px}
+.step .ex{background:var(--navy-soft);border-radius:12px;padding:12px 18px;font-size:15.5px;margin:0 0 12px}
+.step .ex b{color:var(--navy)}
+.step .warn{font-size:15.5px;margin:0 0 12px}
+.step .warn b{color:var(--amber)}
+.step .out{border-top:1px dashed var(--line);padding-top:12px;margin:0;font-size:15.5px}
+.step .out b{color:var(--navy)}
+
+.codebox{background:var(--code-bg);border-radius:var(--radius);overflow:hidden;margin-bottom:18px}
+.codebox header{display:flex;align-items:center;gap:12px;padding:10px 18px;color:var(--code-ink);font-family:"IBM Plex Mono",monospace;font-size:13.5px;border-bottom:1px solid rgba(255,255,255,.16)}
+.codebox header .fname{font-weight:600}
+.codebox header button{margin-left:auto;background:transparent;border:1px solid rgba(255,255,255,.4);color:var(--code-ink);border-radius:8px;padding:4px 16px;font-size:13.5px;min-height:38px}
+.codebox pre{margin:0;padding:18px;color:var(--code-ink);font-family:"IBM Plex Mono",monospace;font-size:14px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+.codebox .cm{color:#a9bfa0}
+.codebox .str{color:#b7e3a8}
+
+.check{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.check li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:13px 18px 13px 48px;position:relative;font-size:15.5px;line-height:1.7}
+.check li::before{content:"✓";position:absolute;left:15px;top:12px;width:22px;height:22px;border-radius:6px;background:var(--navy-soft);color:var(--navy);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.quiz{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;margin-bottom:16px}
+.quiz p.q{margin:0 0 14px;font-weight:700}
+.quiz .opts{display:flex;flex-wrap:wrap;gap:10px}
+.quiz .opts button{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:9px 22px;font-weight:600;font-size:15.5px}
+.quiz .opts button.right{border-color:var(--navy);background:var(--navy-soft)}
+.quiz .opts button.wrong{border-color:var(--accent);background:var(--accent-soft)}
+.quiz .fb{margin:14px 0 0;font-size:15.5px;display:none}
+.quiz .fb.show{display:block}
+.gloss{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0}
+.gloss div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:15px 18px}
+.gloss dt{font-weight:700;font-size:16px}
+.gloss dt small{font-family:"IBM Plex Mono",monospace;color:var(--muted);font-weight:400;font-size:12.5px;margin-left:8px}
+.gloss dd{margin:4px 0 0;font-size:14.5px;color:var(--muted);line-height:1.7}
+footer{margin-top:72px;border-top:1px solid var(--line);padding-top:20px;color:var(--muted);font-size:14.5px}
+footer p{margin:0 0 8px}
+
+@media (max-width:700px){
+  .rows .row{grid-template-columns:1fr;gap:3px}
+  .gloss{grid-template-columns:1fr}
+  .step-head .time{margin-left:0}
+  .node text{font-size:27px}
+  .node .en{font-size:16px}
+  .edge-label{font-size:22px}
+  .derived text{font-size:22px}
+}
+@media (max-width:480px){
+  .wrap{padding:0 16px 64px}
+  .hero{padding-top:36px}
+  section{margin-top:52px}
+  .card,.step,.quiz{padding:20px 18px}
+  .graphbox{padding:12px}
+  .rows .row{padding:14px 18px}
+}
+
+/* ===== Operations page ===== */
+.chain{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:20px 0}
+.chain .node2{flex:1 1 118px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 12px;text-align:center}
+.chain .node2 b{display:block;font-size:15.5px;line-height:1.5}
+.chain .node2 span{display:block;color:var(--muted);font-size:12.5px;line-height:1.55;margin-top:4px}
+.chain .arr2{align-self:center;color:var(--navy);font-weight:700}
+.tabs{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 14px}
+.tabs button{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:9px 20px;font-weight:700;font-size:15px}
+.tabs button[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+@media (prefers-color-scheme: dark){.tabs button[aria-selected="true"]{color:#141c0e}}
+.tab-panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px}
+.tab-panel h3{margin-top:0}
+.meter{height:12px;background:var(--surface2);border-radius:999px;overflow:hidden;margin:8px 0 4px}
+.meter i{display:block;height:100%;background:var(--navy);border-radius:999px}
+.meter-label{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted)}
+.level{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;border-radius:999px;padding:1px 10px;background:var(--navy-soft);color:var(--navy);white-space:nowrap}
+.level.mid{background:var(--amber-soft);color:var(--amber)}
+.level.low{background:var(--accent-soft);color:var(--accent)}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.calc label{display:block;font-weight:700;font-size:15px;margin-bottom:14px}
+.calc label span{display:block;color:var(--muted);font-weight:400;font-size:13px;line-height:1.6}
+.calc input{width:100%;font:inherit;font-size:17px;padding:10px 12px;margin-top:6px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.calc-out{background:var(--navy-soft);border-radius:var(--radius);padding:22px 24px;align-self:start}
+.calc-out .big{font-size:clamp(26px,4.5vw,36px);font-weight:700;line-height:1.35;color:var(--navy)}
+.calc-out p{margin:6px 0 0;font-size:15px}
+.src-list{padding-left:1.25em}
+.src-list li{margin-bottom:10px;font-size:15px;line-height:1.75}
+.src-list a{color:var(--navy);font-weight:600;overflow-wrap:anywhere}
+.rows .row p a{color:var(--navy);font-weight:600;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.rows .row p.detail-links{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px;line-height:1.65}
+.rows .row p.detail-links span{color:var(--muted);font-weight:700}
+.inline-link{background:none;border:none;padding:0;min-height:0;font:inherit;color:var(--navy);font-weight:600;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;text-align:left}
+.inline-link:hover{filter:brightness(1.15)}
+.src-list .inline-link{font-size:15px}
+.next-link{display:inline-flex;align-items:center;gap:8px;margin-top:8px}
+@media (max-width:700px){.calc{grid-template-columns:1fr}.chain .arr2{transform:rotate(90deg)}}
+
+/* Conversation-based companion explanations */
+.study-nav{display:grid;gap:8px;margin:18px 0 24px;padding:16px 20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.study-nav b{font-size:15px;color:var(--navy)}
+.study-nav a,.study-back a,.study-detail a{color:var(--navy);text-decoration:underline;text-underline-offset:3px;font-weight:600;overflow-wrap:anywhere}
+.study-nav a{display:block;padding:5px 0;font-size:15.5px}
+.study-detail{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px 26px;margin:24px 0;scroll-margin-top:18px}
+.study-detail:target{outline:2px solid var(--navy);outline-offset:4px}
+.study-detail h3{margin:0 0 14px;font-size:23px;line-height:1.45}
+.study-detail h4{font-size:17px;margin:24px 0 8px}
+.study-detail pre{background:var(--code-bg);color:var(--code-ink);padding:15px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.75;font-family:"IBM Plex Mono",monospace}
+.study-detail table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0;table-layout:auto}
+.study-detail th,.study-detail td{text-align:left;border-bottom:1px solid var(--line);padding:9px 8px;vertical-align:top;overflow-wrap:anywhere}
+.study-detail th{background:var(--surface2)}
+.study-detail .key{background:var(--navy-soft);padding:14px 16px;border-radius:10px;margin:12px 0}
+.study-detail .path{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;background:var(--bg);border-radius:10px;padding:14px;margin:12px 0;text-align:center;font-size:15px}
+.study-detail .path strong{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--surface)}
+.study-detail .path span{color:var(--navy);font-weight:600}
+.study-back{border-top:1px dashed var(--line);padding-top:12px;margin:20px 0 0;font-size:14px}
+.study-detail ol,.study-detail ul{padding-left:1.35em}
+@media(max-width:600px){.study-detail{padding:18px 15px}.study-detail h3{font-size:20px}.study-detail table{font-size:13px}.study-detail th,.study-detail td{padding:7px 5px}.study-nav{padding:12px 15px}}
+
+/* ===== Explorer layout ===== */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+body{height:100dvh;overflow:hidden;padding-bottom:0}
+.app{display:flex;height:100dvh}
+.sidebar{width:304px;flex:0 0 304px;display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line);min-height:0}
+.side-head{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.root-name{display:flex;align-items:center;gap:9px;font-weight:700;font-size:18px;margin-bottom:10px}
+.root-name .ic{width:22px;height:22px;color:var(--navy);flex:0 0 auto}
+.add-btn{width:100%;border:none;border-radius:10px;background:var(--navy);color:#fff;font-weight:700;font-size:15px;padding:10px 14px}
+@media (prefers-color-scheme: dark){.add-btn{color:#141c0e}}
+.add-btn:hover{filter:brightness(1.08)}
+.search{display:block;padding:10px 16px 2px}
+.search input{width:100%;font:inherit;font-size:15px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.tree{flex:1;overflow-y:auto;padding:8px 8px 12px;min-height:0}
+.root-file{margin:2px 0 4px}
+.folder{margin-bottom:4px;border-radius:10px}
+.folder.drop-target{background:var(--navy-soft);outline:2px dashed var(--navy);outline-offset:-2px}
+.folder-row{display:flex;align-items:center;gap:7px;width:100%;border:none;background:none;color:var(--ink);font-weight:700;font-size:15px;padding:5px 8px;border-radius:8px;text-align:left;min-height:36px}
+.folder-row:hover{background:var(--surface2)}
+.folder-row .ic{width:19px;height:19px;color:var(--amber);flex:0 0 auto}
+.folder-row .chev{width:15px;height:15px;color:var(--muted);flex:0 0 auto;transition:transform .15s}
+.folder.closed .chev{transform:rotate(-90deg)}
+.folder.closed .file-list{display:none}
+.folder-row .count{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:500;color:var(--muted);background:var(--surface2);border-radius:999px;padding:0 8px;line-height:20px}
+.file-list{list-style:none;margin:0;padding:0 0 4px 26px}
+.file-list li{margin:1px 0}
+.file-row{display:flex;align-items:center;gap:9px;width:100%;border:none;background:none;color:var(--ink);font-size:14.5px;line-height:1.45;padding:6px 8px;border-radius:8px;text-align:left;min-height:36px}
+.file-row:hover{background:var(--surface2)}
+.file-row.active{background:var(--navy-soft);font-weight:700}
+.file-row .fname{overflow-wrap:anywhere}
+.ext{flex:0 0 auto;font-family:"IBM Plex Mono",monospace;font-size:10px;font-weight:600;letter-spacing:.04em;border-radius:5px;padding:2px 5px;background:var(--surface2);color:var(--muted);min-width:38px;text-align:center}
+.ext-html{background:var(--accent-soft);color:var(--accent)}
+.ext-md{background:var(--navy-soft);color:var(--navy)}
+.ext-ttl{background:var(--amber-soft);color:var(--amber)}
+.file-list .empty{color:var(--muted);font-size:13px;padding:4px 8px 6px;line-height:1.6}
+.side-foot{border-top:1px solid var(--line);padding:14px 16px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.drop-hint{border:1.5px dashed var(--line);border-radius:10px;padding:12px;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.6}
+.drop-hint.over{border-color:var(--navy);background:var(--navy-soft);color:var(--ink)}
+.persist-note{margin:10px 0 0;font-size:12.5px;line-height:1.65;color:var(--muted)}
+.mainpane{flex:1;min-width:0;display:flex;flex-direction:column;height:100dvh}
+.toolbar{display:flex;align-items:center;gap:14px;padding:10px 20px;background:var(--surface);border-bottom:1px solid var(--line);min-height:56px}
+.menu-btn{display:none;border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:9px;padding:7px 14px;font-weight:700;font-size:14.5px;white-space:nowrap}
+.crumb{font-size:14.5px;color:var(--muted);overflow-wrap:anywhere;line-height:1.5}
+.crumb b{color:var(--ink)}
+.file-meta{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.viewer{flex:1;overflow-y:auto;scroll-behavior:smooth;min-height:0}
+@media (prefers-reduced-motion: reduce){.viewer{scroll-behavior:auto}}
+.file-view[hidden]{display:none}
+.doc{max-width:860px;margin:0 auto;padding:44px 22px 80px}
+.doc h1{font-size:clamp(26px,4.6vw,36px);line-height:1.35;margin:0 0 14px}
+.doc .plain-pre{background:var(--code-bg);color:var(--code-ink);border-radius:var(--radius);padding:18px;font-family:"IBM Plex Mono",monospace;font-size:14px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.added-head{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-content:space-between}
+.added-head h1{overflow-wrap:anywhere}
+.added-actions{display:flex;gap:10px;flex-wrap:wrap}
+.added-actions .btn{text-decoration:none;display:inline-flex;align-items:center}
+#addedBody img{max-width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+#addedBody .pdf-frame{width:100%;height:72dvh;border:1px solid var(--line);border-radius:12px;background:#fff}
+#addedBody pre{background:var(--code-bg);color:var(--code-ink);border-radius:var(--radius);padding:18px;font-family:"IBM Plex Mono",monospace;font-size:13.5px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+.drop-overlay{position:fixed;inset:0;z-index:60;background:rgba(20,28,14,.55);display:none;align-items:center;justify-content:center;padding:24px;pointer-events:none}
+.drop-overlay.show{display:flex}
+.drop-overlay .box{background:var(--surface);color:var(--ink);border:2.5px dashed var(--navy);border-radius:20px;padding:44px 40px;font-size:20px;font-weight:700;text-align:center;line-height:1.6}
+.backdrop{display:none}
+@media (max-width:860px){
+  .sidebar{display:none;position:fixed;top:0;left:0;bottom:0;z-index:50;width:min(320px,87vw);flex:none;box-shadow:0 0 40px rgba(0,0,0,.25)}
+  .sidebar.open{display:flex}
+  .backdrop{display:block;position:fixed;inset:0;z-index:49;background:rgba(20,28,14,.45);opacity:0;pointer-events:none;transition:opacity .22s}
+  .backdrop.show{opacity:1;pointer-events:auto}
+  .menu-btn{display:block}
+  .toolbar{padding:8px 14px;gap:10px}
+  .file-meta{display:none}
+  .doc{padding:32px 16px 64px}
+}
+@media print{
+  body{height:auto;overflow:visible}
+  .app,.mainpane{height:auto;display:block}
+  .sidebar,.toolbar,.backdrop,.drop-overlay{display:none!important}
+  .viewer{overflow:visible}
+}
+</style>
+</head>
+<body>
+<div class="app"><div class="mainpane"><div class="viewer">
+<article class="file-view" id="view-ops">
+<div class="wrap">
+
+<header class="hero">
+  <div class="tag">OPERATIONAL ONTOLOGY — AUTOMATION, LLM &amp; BUSINESS VALUE</div>
+  <h1>作ったオントロジーを、<br><span class="hl">運用で回して</span><br>ビジネス価値に変える。</h1>
+  <p class="lead">構築ガイドで作ったのは「言葉の地図」までです。価値が生まれるのは、その地図の上で<strong>現場データが流れ続け、判断が速くなり、アクションが実行され、結果が記録されて次に活きる</strong>とき。ここでは自動更新、オペレーショナルオントロジー、そしてLLMで何が本当に楽になったのかを整理します。</p>
+  <div class="callout">
+    <p><b>先に結論を3つ。</b></p>
+    <p>1. <b>自動更新は3層に分けて考える。</b>インスタンス（事実）の更新はかなり自動化できる。スキーマ（概念・公理）の更新は「LLMが提案、人間が承認」が現実解。業務アクションの実行は権限と承認で縛る。</p>
+    <p>2. <b>LLMで楽になったのは「下書きと抽出」。</b>用語集め、定義文、文書からの事実抽出、対応付けの候補出しは大幅に速くなった。一方、公理の正しさや概念の境界の最終判断は、まだ人間の仕事。</p>
+    <p>3. <b>価値はオントロジー自体ではなく、判断とアクションの変化で測る。</b>「クラスを100個作った」は成果ではない。「判断が何分速くなり、誤りが何件減り、手作業が何時間消えたか」が成果。</p>
+  </div>
+</header>
+
+<section id="value-chain">
+  <h2><span class="no">01</span>なぜ「作っただけ」では価値にならないのか</h2>
+  <p class="sub">オントロジーは中間財です。価値への変換は、次の連鎖が全部つながって初めて起きます。どこか1つ欠けると、立派なモデルが誰にも使われずに腐ります。</p>
+  <div class="chain" aria-label="価値への変換の連鎖">
+    <div class="node2"><b>現場データ</b><span>台帳・報告・センサー・文書</span></div><span class="arr2">→</span>
+    <div class="node2"><b>意味づけ</b><span>共通概念への変換・名寄せ</span></div><span class="arr2">→</span>
+    <div class="node2"><b>判断</b><span>候補提示・影響範囲・優先順位</span></div><span class="arr2">→</span>
+    <div class="node2"><b>アクション</b><span>発注・割当・承認・通知</span></div><span class="arr2">→</span>
+    <div class="node2"><b>結果の記録</b><span>誰が何を決め、どうなったか</span></div><span class="arr2">→</span>
+    <div class="node2"><b>改善</b><span>ルール・モデル・手順の更新</span></div>
+  </div>
+  <div class="rows">
+    <div class="row"><b>よくある失敗1<small>地図だけ作る</small></b><p>クラス階層は美しいが、実データが流れていない。現場は今まで通りExcelと電話で回る。対策：最初から1つの判断業務に接続し、その業務の入出力で設計する。</p></div>
+    <div class="row"><b>よくある失敗2<small>鮮度が死ぬ</small></b><p>投入は手作業で、3か月で現実とズレる。誰も信用しなくなる。対策：更新パイプラインと鮮度SLO（後述）を構築と同時に作る。</p></div>
+    <div class="row"><b>よくある失敗3<small>判断で止まる</small></b><p>ダッシュボードで「見える化」までで、実行は別システムで手入力。対策：アクション（書き戻し）まで定義し、判断と実行を同じ画面・同じ権限でつなぐ。</p></div>
+    <div class="row"><b>よくある失敗4<small>効果を測らない</small></b><p>導入前後で何が変わったか記録がなく、予算継続の説明ができない。対策：導入前にベースライン（判断時間・誤り率・手作業時間）を測っておく。</p></div>
+  </div>
+</section>
+
+<section id="operational">
+  <h2><span class="no">02</span>オペレーショナルオントロジーとは何か</h2>
+  <p class="sub">最近の企業向け文脈で「オントロジー」と言えば、学術的なOWLモデリングよりも、Palantir Foundryに代表される「業務を回すための意味＋操作の層」を指すことが増えています。</p>
+  <div class="card">
+    <h3>意味（semantic）＋ 動き（kinetic）</h3>
+    <p>PalantirはFoundryのオントロジーを「組織の運用レイヤー（operational layer）」と位置づけ、<b>意味の要素</b>（オブジェクト、プロパティ、リンク）と<b>動きの要素</b>（アクション、関数、動的セキュリティ）の両方を持つと説明しています。データセットとモデルを、工場・設備・注文・取引といった現実の対象に結びつけ、組織のデジタルツインとして機能させる、という設計です。</p>
+    <p>MicrosoftもFabric IQの中で、顧客・製品・資産・注文・場所といった概念と、その属性・関係・ルール・指標を定義する「オントロジー（プレビュー）」を提供し始めています。こちらは業務の文脈・意味づけの層として、BIやAIエージェントに統制された定義を渡すことが主眼です。</p>
+  </div>
+  <h3>記述的オントロジーとの違い</h3>
+  <div class="rows">
+    <div class="row"><b>主目的</b><p><b>記述的（OWL中心）：</b>概念の意味を正確に定義し、推論・相互運用に使う。<br><b>運用的：</b>日々の判断とアクションを実行し、結果を業務システムへ書き戻す。</p></div>
+    <div class="row"><b>中心の要素</b><p><b>記述的：</b>クラス、プロパティ、公理。<br><b>運用的：</b>それに加えてアクション（誰が・どの条件で・何を変更できるか）、関数（業務ロジック）、権限。</p></div>
+    <div class="row"><b>データの流れ</b><p><b>記述的：</b>読み取りと推論が中心。<br><b>運用的：</b>読み取り＋書き戻し（writeback）。判断結果がERP等の基幹系にも反映される。</p></div>
+    <div class="row"><b>成功の測り方</b><p><b>記述的：</b>矛盾がない、質問に答えられる、再利用される。<br><b>運用的：</b>判断時間、処理件数、誤り率、在庫・稼働率などの業務KPI。</p></div>
+    <div class="row"><b>AIエージェントとの関係</b><p>運用的オントロジーは、LLMエージェントに「触ってよいオブジェクトと、実行してよいアクション」を定義として渡す安全柵になります。任意のSQLを発行させる方式と違い、できることの範囲が先に決まっているのが要点です。</p></div>
+  </div>
+  <div class="callout">
+    <p>どちらが正しい、という話ではありません。陸自ガイドのOWLモデルは「意味の正確さ」を担い、運用に落とすときは、その上に<b>アクション定義・権限・書き戻し・監査ログ</b>を足す、と理解するとつながります。</p>
+  </div>
+</section>
+
+<section id="auto-update">
+  <h2><span class="no">03</span>自動更新は「3層」で考える</h2>
+  <p class="sub">「オントロジーを自動更新したい」と言ったとき、対象によって自動化の上限がまったく違います。混ぜて考えると危険なので、層ごとに分けて設計します。タブを切り替えてください。</p>
+  <div class="tabs" role="tablist" aria-label="自動更新の3層">
+    <button type="button" role="tab" aria-selected="true" data-tab="layer-data">層1：事実の更新（ABox）</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="layer-schema">層2：スキーマの更新（TBox）</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="layer-action">層3：アクションの実行</button>
+  </div>
+
+  <div class="tab-panel" id="layer-data" role="tabpanel">
+    <h3>層1：事実の更新 <span class="level">自動化：高</span></h3>
+    <div class="meter-label"><span>自動化できる割合の目安</span><span>80〜95%</span></div>
+    <div class="meter"><i style="width:88%"></i></div>
+    <p style="margin-top:14px">新しい現場報告、装備の状態変化、在庫・注文の増減など、<b>既存の概念に当てはまる事実</b>の取り込みです。ここは今や自動化が当たり前の領域です。</p>
+    <ul class="qa">
+      <li><b>構造化データ：</b>基幹系・台帳からCDC（変更データキャプチャ）や定期連携で取り込み、決められたマッピングで変換する。</li>
+      <li><b>非構造化データ：</b>報告書・メール・議事録などの文章から、LLMで「誰が・どこで・何が・いつ」を抽出し、スキーマに沿った形に整える（次章）。</li>
+      <li><b>名寄せ（エンティティ解決）：</b>「地域K-1」と「K1地区」が同じ対象かを判定し、既存インスタンスに結びつける。曖昧なものだけ人間に回す。</li>
+      <li><b>検証ゲート：</b>SHACLで必須項目・値域を検査し、通らないものは隔離（quarantine）して理由と一緒に人間に見せる。</li>
+    </ul>
+    <p><b>人間の役割：</b>例外処理と、抽出精度のサンプル監査。全部を見るのではなく、信頼度が低いものと、影響が大きいものだけを見る。</p>
+  </div>
+
+  <div class="tab-panel" id="layer-schema" role="tabpanel" hidden>
+    <h3>層2：スキーマの更新 <span class="level mid">自動化：提案まで</span></h3>
+    <div class="meter-label"><span>自動化できる割合の目安</span><span>40〜60%（提案・下書き）</span></div>
+    <div class="meter"><i style="width:50%"></i></div>
+    <p style="margin-top:14px">新しい概念・関係・公理の追加や、既存概念の分割・統合など、<b>言葉の地図そのものの変更</b>です。ここを無人で自動反映するのは、現時点では推奨できません。理由は、スキーマ変更の影響が全体に波及し、意味が静かにズレても誰も気づけないからです。</p>
+    <ul class="qa">
+      <li><b>変化の検知は自動化できる：</b>「既存概念に当てはまらない用語が増えた」「抽出で隔離される件数が増えた」といった兆候を監視し、スキーマ見直しの候補として提示する。</li>
+      <li><b>変更案の下書きはLLMが作れる：</b>新クラス候補、定義文、親クラス候補、関係候補、影響を受けるクエリの一覧まで。</li>
+      <li><b>承認は人間：</b>ドメイン責任者が、意味の妥当性と既存データへの影響を確認してマージする。ソフトウェアのプルリクエストと同じ運用。</li>
+      <li><b>互換性の管理：</b>概念を消さずに非推奨（deprecated）化し、新旧の対応を明示して移行期間を置く。</li>
+    </ul>
+    <p><b>人間の役割：</b>意味の最終決定。LLMは「提案書を書く部下」であって「決裁者」ではない、という線引きが重要です。</p>
+  </div>
+
+  <div class="tab-panel" id="layer-action" role="tabpanel" hidden>
+    <h3>層3：アクションの実行 <span class="level low">自動化：条件付き</span></h3>
+    <div class="meter-label"><span>自動化できる割合の目安</span><span>業務のリスク次第</span></div>
+    <div class="meter"><i style="width:30%"></i></div>
+    <p style="margin-top:14px">判断結果を業務システムへ書き戻す層です。技術的には自動実行できますが、<b>可否は技術ではなくリスクで決めます</b>。</p>
+    <ul class="qa">
+      <li><b>低リスク・可逆：</b>通知、タグ付け、優先順位の提案、担当候補の提示 → 自動実行してよい。後から取り消せることが条件。</li>
+      <li><b>中リスク：</b>割当の確定、在庫の引当、スケジュール変更 → 人間の承認を挟む。LLMエージェントは「承認待ちの提案」まで。</li>
+      <li><b>高リスク・不可逆：</b>発注・支払い・派遣のような、外部に効力を持つ決定 → 人間が実行し、システムは根拠と記録を残す役割に徹する。</li>
+    </ul>
+    <p><b>設計の要点：</b>アクションごとに「実行できる人／エージェント」「前提条件」「取り消し方法」「監査ログ」を定義しておくこと。これがオペレーショナルオントロジーの「動きの要素」の中身です。</p>
+  </div>
+
+  <h3>更新パイプラインの全体像</h3>
+  <div class="chain" aria-label="自動更新パイプライン">
+    <div class="node2"><b>取り込み</b><span>CDC・API・文書・センサー</span></div><span class="arr2">→</span>
+    <div class="node2"><b>抽出・変換</b><span>LLM抽出・マッピング</span></div><span class="arr2">→</span>
+    <div class="node2"><b>名寄せ</b><span>既存概念への結び付け</span></div><span class="arr2">→</span>
+    <div class="node2"><b>検証</b><span>SHACL・推論・鮮度</span></div><span class="arr2">→</span>
+    <div class="node2"><b>承認／隔離</b><span>低信頼は人間へ</span></div><span class="arr2">→</span>
+    <div class="node2"><b>公開</b><span>版管理・配信</span></div><span class="arr2">→</span>
+    <div class="node2"><b>利用と書き戻し</b><span>画面・エージェント・基幹系</span></div>
+  </div>
+  <p class="sub">各段階で「出典・時刻・信頼度」を一緒に運ぶのが肝心です。後から「この事実はどこから来たのか」を追えない自動更新は、信用を失う速度も自動化してしまいます。</p>
+</section>
+
+<section id="llm">
+  <h2><span class="no">04</span>LLMで何が楽になったのか</h2>
+  <p class="sub">手書きが面倒だった箇所の多くは、実際に楽になっています。ただし「楽になった度合い」は作業ごとに大きく違います。研究の現状も踏まえて整理します。</p>
+  <div class="rows">
+    <div class="row"><b>用語の洗い出し<small>構築ガイド STEP 2</small></b><p><span class="level">大幅に楽</span> 資料・規程・議事録から名詞と関係表現を抽出し、同義語・略語の候補まで出すのはLLMの得意分野。人間は取捨選択に集中できる。</p></div>
+    <div class="row"><b>コンピテンシー質問の下書き<small>STEP 1</small></b><p><span class="level">大幅に楽</span> ユースケースの説明から「答えるべき質問」の候補を量産できる。ただし「本当に業務で必要な質問か」の選定は人間。</p></div>
+    <div class="row"><b>クラス・プロパティの候補出し<small>STEP 3–4</small></b><div><p><span class="level">かなり楽</span> 質問ごとに必要な概念と関係を提案させる方式（<a class="inline-link" href="NeOn-GPTとOntogenia解説.html">NeOn-GPT</a>、<a class="inline-link" href="NeOn-GPTとOntogenia解説.html">Ontogenia</a>などの研究）が進み、初心者〜中級者の下書き品質に届く報告がある。一方で、定義域・値域・逆関係の誤りが残りやすいことも繰り返し報告されている。</p><p class="detail-links"><span>日本語要約：</span><a class="inline-link" href="NeOn-GPTとOntogenia解説.html">NeOn-GPTとOntogenia解説（このスペース内）→</a><span>原典・コード：</span><a href="https://web-wp.archive.org/web/20250830013304/https://2024.eswc-conferences.org/wp-content/uploads/2024/05/77770034.pdf" target="_blank" rel="noopener">NeOn-GPT論文（ESWC 2024）↗</a><a href="https://www.semantic-web-journal.net/content/gpt-mistral-cross-domain-ontology-learning-neon-gpt-0" target="_blank" rel="noopener">NeOn-GPT拡張版「From GPT to Mistral」（Semantic Web Journal）↗</a><a href="https://github.com/andreamust/NEON-GPT" target="_blank" rel="noopener">NeOn-GPT公開コード（GitHub）↗</a><a href="https://2024.eswc-conferences.org/wp-content/uploads/2024/05/77770251.pdf" target="_blank" rel="noopener">Ontogenia論文（ESWC 2024）↗</a><a href="https://arxiv.org/html/2503.05388" target="_blank" rel="noopener">Ontogenia評価論文（arXiv）↗</a></p></div></div>
+    <div class="row"><b>定義文・ラベル・別名<small>地味に重い作業</small></b><p><span class="level">大幅に楽</span> 各クラスへの定義文、日英ラベル、同義語の整備は、量が多くて後回しにされがちだった。LLMで一括生成し、人間が直す形が現実的。</p></div>
+    <div class="row"><b>公理（ルール）の候補<small>STEP 5</small></b><p><span class="level mid">半分</span> 連鎖・排他・基数制約の候補は出せるが、正しさの検証は推論エンジンと人間。もっともらしいが誤った公理が混ざるため、無検証の採用は危険。</p></div>
+    <div class="row"><b>文書からの事実抽出<small>運用の日常作業</small></b><p><span class="level">大幅に楽</span> スキーマを与えて文章から構造化データを抜く方式（SPIRES／OntoGPTなど）が実用段階。抽出結果を既存オントロジーの識別子に結び付ける（グラウンディング）まで含む。運用フェーズの更新コストを最も下げるのはここ。</p></div>
+    <div class="row"><b>既存オントロジーとの対応付け<small>アラインメント</small></b><p><span class="level">かなり楽</span> 従来の対応付けツールが迷う「不確実な候補」だけをLLMに判定させる方式で、精度向上が報告されている。全部をLLMに任せるより、迷った所だけ聞くのが効率的。</p></div>
+    <div class="row"><b>SPARQL・テストの生成<small>STEP 7</small></b><p><span class="level">かなり楽</span> 質問文からクエリと検証用テストケースを生成できる。ただし実行結果の妥当性確認は必要。</p></div>
+    <div class="row"><b>ドキュメント・変更説明<small>運用の地味な負担</small></b><p><span class="level">大幅に楽</span> 変更差分の要約、利用者向けの移行案内、定義の言い換えなど。運用が続くかどうかを左右する作業ほど効く。</p></div>
+  </div>
+
+  <h3>研究の現状を一言で</h3>
+  <p>LLMをオントロジー工学に使う研究の系統的レビューでは、LLMは主に「オントロジー技術者」「ドメイン専門家」「評価者」の役割で使われ、要件定義から実装・公開・保守まで各段階に適用が広がっていると整理されています。同時に、タスク定義や評価指標が統一されておらず、再現性の確保が課題だとも指摘されています。つまり「下書き生成は実用域、品質保証の標準化はこれから」というのが現在の事情です。</p>
+  <div class="callout">
+    <p><b>効く使い方のパターン：</b>LLMに丸ごと作らせるのではなく、<b>①方法論の手順に沿って少しずつ聞く</b>（質問1つごとに概念を提案させる等）、<b>②既存オントロジーや用語集を文脈として渡す</b>、<b>③出力は必ず機械検証（構文・推論・SHACL・クエリテスト）を通す</b>、<b>④不確実な所だけ人間に回す</b>。この「足場（scaffolding）」の有無が品質を決めます。</p>
+  </div>
+</section>
+
+<section id="llm-limits">
+  <h2><span class="no">05</span>LLMに任せてはいけない所</h2>
+  <div class="rows">
+    <div class="row"><b>識別子の捏造</b><p>存在しないIRIやコードを、もっともらしく生成することがある。識別子は必ず既存辞書への照合（グラウンディング）を通し、照合できないものは新規候補として隔離する。</p></div>
+    <div class="row"><b>もっともらしい誤分類</b><p>言葉の近さで階層を組み、is-aとpart-ofを取り違えるような誤りは、文章として流暢なため人間も見逃しやすい。誤った提案を受けると人間の判断精度まで下がる、という報告もある。レビュー時は「提案を疑う」前提のチェックリストが要る。</p></div>
+    <div class="row"><b>意味の静かなドリフト</b><p>自動抽出・自動提案を続けると、概念の使われ方が少しずつズレていく。定期的に定義と実データの使われ方を照合する監査（ドリフト検知）を入れる。</p></div>
+    <div class="row"><b>入力文書からの指示混入</b><p>取り込む文書の中に悪意ある指示文が混ざると、抽出やエージェントが乗っ取られうる。文書は「データ」であって「命令」ではない、という分離をパイプライン設計で担保する。</p></div>
+    <div class="row"><b>再現性と版管理</b><p>同じ入力でもモデルやプロンプトの版で出力が変わる。使ったモデル・プロンプト・入力の版を記録し、生成物は差分レビューを通してから取り込む。</p></div>
+    <div class="row"><b>機密・個人情報</b><p>外部LLMに業務文書を渡す可否は、情報管理規定の問題。閉域モデルやマスキングなど、組織のルールに合わせた構成が前提。</p></div>
+  </div>
+</section>
+
+<section id="ops-design">
+  <h2><span class="no">06</span>運用設計：オントロジーを「ソフトウェア」として扱う</h2>
+  <p class="sub">運用に耐えるオントロジーは、文書ではなくソフトウェアです。コードと同じ規律——版管理、レビュー、自動テスト、リリース——を適用します。</p>
+  <ol class="flow">
+    <li><b>Gitで管理し、変更はプルリクエストで</b><span>スキーマ変更はファイルの差分としてレビューする。誰が・なぜ変えたかが履歴に残る。</span></li>
+    <li><b>CIで自動検証を回す</b><span>構文チェック → 推論エンジンで矛盾検出 → SHACLでデータ検証 → コンピテンシー質問のクエリを回帰テストとして実行。1つでも落ちたらマージしない。</span></li>
+    <li><b>破壊的変更を検知する</b><span>クラス・プロパティの削除や意味変更は、利用側のクエリやエージェントを壊す。差分から互換性を判定し、非推奨化と移行期間を必須にする。</span></li>
+    <li><b>時刻を二重に持つ</b><span>「現実にいつから有効か（valid time）」と「システムにいつ入ったか（transaction time）」を分ける。後から訂正が来ても、過去の判断根拠を再現できる。</span></li>
+    <li><b>出典と信頼度を付ける</b><span>事実ごとに、由来（文書・システム・人間・LLM抽出）と信頼度を記録する。LLM抽出由来の事実は、監査で抜き取り確認できるようにする。</span></li>
+    <li><b>鮮度のSLOを決める</b><span>「現場報告は発生から30分以内に反映」「隔離キューは24時間以内に処理」のような目標を決め、ダッシュボードで監視する。鮮度は信用そのもの。</span></li>
+    <li><b>権限と監査ログ</b><span>誰（どのエージェント）が、どのアクションを、いつ実行したかを残す。エージェントにも人間と同じ権限制御をかける。</span></li>
+  </ol>
+  <div class="codebox">
+    <header><span class="fname">ci-gates（概念図）</span><span>CI/CD</span><button type="button" data-copy="ciGates">コピー</button></header>
+    <pre id="ciGates"><span class="cm"># スキーマ変更のプルリクエストで回す検証ゲートの例</span>
+gates:
+  - syntax:      Turtle / OWL の構文チェック
+  - reasoning:   推論エンジンで矛盾・到達不能クラスがゼロか
+  - shapes:      SHACLでサンプルデータ・本番スナップショットを検証
+  - cq-tests:    コンピテンシー質問のSPARQLが期待結果を返すか
+  - compat:      削除・改名など破壊的変更がないか（あれば非推奨化を要求）
+  - labels:      全クラス・プロパティに定義文とラベルがあるか
+<span class="cm"># 全部通って初めて、人間のレビュー → マージ → 版を切って公開</span></pre>
+  </div>
+</section>
+
+<section id="business-value">
+  <h2><span class="no">07</span>ビジネス価値への変換と、その測り方</h2>
+  <p class="sub">価値は「オントロジーを作ったこと」ではなく、業務の変化で測ります。代表的な価値のパターンと、対応する指標を対応づけておくのが、投資判断の材料になります。</p>
+  <div class="rows">
+    <div class="row"><b>判断の高速化<small>価値パターン1</small></b><p>候補提示・影響範囲の特定が即座にできるようになる。指標：判断までの所要時間、1人あたり処理件数、リードタイム。</p></div>
+    <div class="row"><b>照合・転記作業の削減<small>価値パターン2</small></b><p>台帳間の突き合わせ、文書からの転記、名寄せの手作業が消える。指標：手作業時間、転記ミス件数。</p></div>
+    <div class="row"><b>誤り・手戻りの削減<small>価値パターン3</small></b><p>定義の統一と検証ゲートで、解釈違いによる誤発注・誤割当が減る。指標：誤り率、手戻り件数、差し戻し率。</p></div>
+    <div class="row"><b>資産・在庫の有効活用<small>価値パターン4</small></b><p>「どこに何があり、今使えるか」が横断的に分かる。指標：稼働率、滞留在庫、緊急調達の件数。</p></div>
+    <div class="row"><b>監査・説明責任<small>価値パターン5</small></b><p>判断の根拠（どの事実・どのルールで決めたか）を後から再現できる。指標：監査対応時間、説明不能な判断の件数。</p></div>
+    <div class="row"><b>AIエージェントの安全な活用<small>価値パターン6</small></b><p>エージェントに渡す概念とアクションが定義済みなので、自動化の範囲を広げても暴走しにくい。指標：自動処理率、人間の差し戻し率、誤アクション件数。</p></div>
+    <div class="row"><b>再利用による横展開<small>価値パターン7</small></b><p>1業務で作った概念・連携を、隣の業務が再利用できる。指標：2件目以降の構築期間・コストの低下。</p></div>
+  </div>
+
+  <h3>ざっくり試算（自分の数字を入れてみる）</h3>
+  <p class="sub">判断業務1つを対象に、時間削減だけを切り取った単純な試算です。誤り削減や売上効果は含みません。導入前のベースライン測定の代わりにはならないので、目安として使ってください。</p>
+  <div class="card">
+    <div class="calc">
+      <div>
+        <label>対象の判断・処理の件数（件／月）<span>例：対応候補の提示、照合作業、割当判断など</span>
+          <input type="number" id="calcCases" value="200" min="0" step="10" inputmode="numeric"></label>
+        <label>1件あたりの削減時間（分）<span>台帳の行き来・転記・確認が消える分</span>
+          <input type="number" id="calcMinutes" value="25" min="0" step="5" inputmode="numeric"></label>
+        <label>時間単価（円／時）<span>担当者の人件費換算</span>
+          <input type="number" id="calcRate" value="4000" min="0" step="500" inputmode="numeric"></label>
+        <label>月間運用コスト（円／月）<span>基盤・LLM利用料・保守工数の合計</span>
+          <input type="number" id="calcCost" value="150000" min="0" step="10000" inputmode="numeric"></label>
+      </div>
+      <div class="calc-out" aria-live="polite">
+        <p style="margin-top:0">月間の時間削減</p>
+        <div class="big" id="calcHours">—</div>
+        <p id="calcGross">—</p>
+        <p id="calcNet">—</p>
+        <p style="color:var(--muted);font-size:13.5px">初期構築コストは含みません。回収期間 ＝ 初期構築コスト ÷ 月間差引効果 で見積もれます。</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>効果測定の設計</h3>
+  <ul class="qa">
+    <li><b>導入前に測る：</b>判断時間・誤り率・手作業時間を、少なくとも数週間分記録する。これがないと効果は永遠に「感覚」になる。</li>
+    <li><b>小さく始めて比較する：</b>1部署・1業務で先行導入し、未導入側と比較する。全体一斉導入は効果の切り分けができない。</li>
+    <li><b>ガードレール指標を置く：</b>速くなっても誤アクションが増えたら失敗。人間の差し戻し率、隔離キューの滞留、鮮度SLOの達成率を併せて見る。</li>
+    <li><b>ベンダーのROI事例は割り引いて読む：</b>知識グラフ製品の効果試算は、委託調査や好条件の事例が多い。自組織のベースラインで測り直す前提で参考にする。</li>
+  </ul>
+</section>
+
+<section id="jgsdf-ops">
+  <h2><span class="no">08</span>陸自ユースケースに落とすと</h2>
+  <p class="sub">構築ガイドの災害派遣モデルを運用に落とすと、こんなループになります（学習用の一般化した想定です）。</p>
+  <ol class="flow">
+    <li><b>現場報告が届く</b><span>文章形式の報告をLLMが読み、場所・時刻・被害種別・出典を抽出して候補データにする（層1）。</span></li>
+    <li><b>既存概念に結び付ける</b><span>地名を「地域」「被災箇所」の既存インスタンスへ名寄せ。特定できないものは隔離して担当者へ。</span></li>
+    <li><b>検証ゲートを通す</b><span>時刻・出典が欠けた報告はSHACLで弾き、補完を求める。古い報告は鮮度表示を付ける。</span></li>
+    <li><b>対応候補を推論する</b><span>担当地域と対象地域の連鎖公理で、対応候補部隊と利用可能な装備を即座に提示する。</span></li>
+    <li><b>人間が判断し、結果を書き戻す</b><span>担当者の決定（採用／不採用と理由）をアクションとして記録する（層3）。判断そのものは人間。</span></li>
+    <li><b>事後に振り返る</b><span>「候補提示までの時間」「報告の鮮度」「候補の的中率」を集計し、概念やルールの改善につなげる。新しい被害種別が増えたらスキーマ変更を提案する（層2）。</span></li>
+  </ol>
+  <div class="callout">
+    <p>この例での「ビジネス価値」に当たるのは、<b>要請から対応候補提示までの時間短縮</b>と、<b>古い・欠けた情報に基づく判断の回避</b>です。測る指標は「候補提示までの所要時間」「鮮度SLO達成率」「担当者の差し戻し率」。モデルのクラス数ではありません。</p>
+  </div>
+</section>
+
+<section id="roadmap">
+  <h2><span class="no">09</span>導入ロードマップと成熟度</h2>
+  <div class="rows">
+    <div class="row"><b>レベル0<small>文書の山</small></b><p>定義は人の頭とExcelの中。判断は属人的。まず1業務を選び、ベースラインを測る。</p></div>
+    <div class="row"><b>レベル1<small>意味の共有</small></b><p>小さなオントロジーと用語集があり、質問に答えられる。データ投入は半手作業。LLMで下書きと定義整備を加速。</p></div>
+    <div class="row"><b>レベル2<small>事実の自動更新</small></b><p>層1のパイプライン（取り込み・抽出・名寄せ・検証）が回り、鮮度SLOがある。判断画面に接続済み。</p></div>
+    <div class="row"><b>レベル3<small>アクションの接続</small></b><p>承認付きの書き戻しが定義され、判断と実行と記録がつながる。エージェントは提案まで自動化。</p></div>
+    <div class="row"><b>レベル4<small>継続的改善</small></b><p>スキーマ変更がCIゲート付きで定常運用され、効果指標に基づいて概念・ルールが改善され続ける。隣の業務へ再利用が広がる。</p></div>
+  </div>
+  <h3>最初の90日の目安</h3>
+  <div class="rows">
+    <div class="row"><b>1〜30日</b><p>対象業務を1つ決め、ベースライン測定。コンピテンシー質問と最小モデル（クラス15〜25個）をLLM支援で下書きし、専門家レビュー。</p></div>
+    <div class="row"><b>31〜60日</b><p>実データの取り込みパイプライン（層1）と検証ゲートを構築。判断画面に候補提示を接続し、現場で試用。</p></div>
+    <div class="row"><b>61〜90日</b><p>承認付き書き戻し（層3）を追加。効果指標を導入前と比較し、横展開するか・止めるかを判断する。</p></div>
+  </div>
+
+  <h3>運用開始前チェックリスト</h3>
+  <ul class="check">
+    <li>自動更新の3層（事実／スキーマ／アクション）が分けて設計されている</li>
+    <li>LLMの出力は、機械検証（構文・推論・SHACL・クエリテスト）を通してから取り込まれる</li>
+    <li>識別子は既存辞書へ照合され、照合できないものは隔離される</li>
+    <li>事実ごとに、出典・時刻（有効時刻と取込時刻）・信頼度が記録される</li>
+    <li>スキーマ変更はプルリクエスト＋CIゲート＋人間承認を通る</li>
+    <li>アクションごとに、実行権限・前提条件・取り消し方法・監査ログが定義されている</li>
+    <li>鮮度SLOと隔離キューの処理目標が決まり、監視されている</li>
+    <li>導入前のベースライン（判断時間・誤り率・手作業時間）が測定済み</li>
+    <li>効果指標とガードレール指標（差し戻し率・誤アクション）が定義されている</li>
+    <li>機密情報の扱い（外部LLMへの送信可否）が規定に沿っている</li>
+  </ul>
+</section>
+
+<section id="ops-gloss">
+  <h2><span class="no">10</span>用語集（運用編）</h2>
+  <dl class="gloss">
+    <div><dt>オペレーショナルオントロジー</dt><dd>意味の定義に加え、アクション・関数・権限まで含み、日々の判断と実行を回すためのオントロジー。</dd></div>
+    <div><dt>書き戻し<small>Writeback</small></dt><dd>判断結果をオントロジーや基幹システムへ反映すること。分析で終わらせず実行につなげる要。</dd></div>
+    <div><dt>アクション型<small>Action Type</small></dt><dd>「誰が・どの条件で・何を変更できるか」の定義。入力・規則・実行条件・副作用を含む。</dd></div>
+    <div><dt>名寄せ<small>Entity Resolution</small></dt><dd>表記ゆれのある名称が同一対象かを判定し、既存インスタンスへ結び付ける処理。</dd></div>
+    <div><dt>グラウンディング<small>Grounding</small></dt><dd>抽出した用語を、既存オントロジーの識別子に対応づけること。捏造防止の要。</dd></div>
+    <div><dt>隔離<small>Quarantine</small></dt><dd>検証を通らない・信頼度の低いデータを本流に入れず、人間の確認待ちに置く仕組み。</dd></div>
+    <div><dt>ドリフト<small>Drift</small></dt><dd>概念の使われ方やデータの傾向が、定義から少しずつズレていく現象。定期監査で検知する。</dd></div>
+    <div><dt>鮮度SLO</dt><dd>データが現実に追随するまでの遅延目標。例：「報告は30分以内に反映」。</dd></div>
+    <div><dt>ヒューマン・イン・ザ・ループ</dt><dd>自動処理の中に人間の承認・確認を組み込む設計。不確実・高影響な所だけ人間が見る。</dd></div>
+    <div><dt>オントロジー・アズ・コード</dt><dd>オントロジーをGit管理し、レビュー・自動テスト・版管理で運用する考え方。</dd></div>
+  </dl>
+</section>
+
+<footer>
+  <h3 style="margin-top:0">参考資料</h3>
+  <ul class="src-list">
+    <li>Palantir「Ontology architecture（Overview and getting started）」— オントロジーを運用レイヤーとし、意味の要素と動きの要素で説明する公式ドキュメント。<a href="https://www.palantir.com/docs/foundry/object-backend" target="_blank" rel="noopener">palantir.com/docs/foundry/object-backend</a></li>
+    <li>Microsoft「What is ontology (preview)?（Fabric IQ）」— 概念・属性・関係・ルール・指標を定義する業務文脈の層としての説明。オントロジーエージェントによる定義生成と変更提案にも触れている。<a href="https://learn.microsoft.com/en-us/fabric/iq/ontology/overview" target="_blank" rel="noopener">learn.microsoft.com/en-us/fabric/iq/ontology/overview</a></li>
+    <li>「Large Language Models for Ontology Engineering: A Systematic Literature Review」— LLMの役割（技術者・専門家・評価者）と、評価標準化の課題を整理したレビュー。<a href="https://semantic-web-journal.net/system/files/swj3864.pdf" target="_blank" rel="noopener">semantic-web-journal.net</a></li>
+    <li>NeOn-GPT — 構築方法論NeOnの手順をLLM用プロンプトに翻訳し、要件定義から形式モデル化・検証まで段階的に進める方式。<a class="inline-link" href="NeOn-GPTとOntogenia解説.html">日本語要約解説（このスペース内）→</a>／<a href="https://web-wp.archive.org/web/20250830013304/https://2024.eswc-conferences.org/wp-content/uploads/2024/05/77770034.pdf" target="_blank" rel="noopener">NeOn-GPT論文（ESWC 2024）↗</a>／<a href="https://github.com/andreamust/NEON-GPT" target="_blank" rel="noopener">NeOn-GPT公開コード（GitHub）↗</a></li>
+    <li>「From GPT to Mistral: Cross-Domain Ontology Learning with NeOn-GPT」— NeOn-GPTの拡張版。NeOn方法論に沿った多段階プロンプトで下書き生成し、自動検証と組み合わせる研究。<a href="https://www.semantic-web-journal.net/content/gpt-mistral-cross-domain-ontology-learning-neon-gpt-0" target="_blank" rel="noopener">NeOn-GPT拡張版（Semantic Web Journal）↗</a></li>
+    <li>Ontogenia — コンピテンシー質問を1つずつ処理し、生成済みオントロジーを文脈に保持しながらマージしていくプロンプト技法。<a class="inline-link" href="NeOn-GPTとOntogenia解説.html">日本語要約解説（このスペース内）→</a>／<a href="https://2024.eswc-conferences.org/wp-content/uploads/2024/05/77770251.pdf" target="_blank" rel="noopener">Ontogenia論文（ESWC 2024）↗</a>／<a href="https://arxiv.org/html/2503.05388" target="_blank" rel="noopener">Ontogenia評価論文（arXiv）↗</a></li>
+    <li>Caufield et al.「SPIRES」— スキーマを与えてLLMで文章から構造化知識を抽出し、既存オントロジーの識別子へ結び付ける手法（OntoGPTとして公開）。<a href="https://ar5iv.labs.arxiv.org/html/2304.02711" target="_blank" rel="noopener">ar5iv.labs.arxiv.org/html/2304.02711</a></li>
+    <li>「Large Language Models as Oracles for Ontology Alignment」— 対応付けで不確実な候補だけをLLMに判定させる方式の評価。<a href="https://arxiv.org/html/2508.08500v2/" target="_blank" rel="noopener">arxiv.org/html/2508.08500v2</a></li>
+    <li>AWS Prescriptive Guidance「Well-Architected Considerations」— オントロジーの版管理、推論・SHACL検証、人間承認を含むライフサイクル管理の指針。<a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/semantic-layer-agentic-ai-ontology-reasoning-virtual-knowledge-graph/well-architected-considerations.html" target="_blank" rel="noopener">docs.aws.amazon.com</a></li>
+  </ul>
+  <p>自動化割合や試算の数字は、設計の目安として置いた一般的な想定です。実際の値は業務・データ品質・リスク許容度で大きく変わるため、自組織のベースライン測定で置き換えてください。陸自の例は学習用の一般化した想定で、実際の業務手順を示すものではありません。</p>
+  <p><a class="btn next-link" href="陸自ユースケース構築ガイド_疑問別解説付き.html">← 構築ガイドに戻る</a></p>
+</footer>
+  </div>
+  </article>
+</div></div></div>
+<style>.app{display:block}.mainpane{margin:0}.viewer{padding:0}</style>
+<script>
+(function(){
+  var tabs = document.querySelectorAll('[data-tab]');
+  tabs.forEach(function(tab){
+    tab.addEventListener('click', function(){
+      tabs.forEach(function(t){ t.setAttribute('aria-selected', String(t === tab)); });
+      document.querySelectorAll('.tab-panel').forEach(function(p){
+        p.hidden = (p.id !== tab.getAttribute('data-tab'));
+      });
+    });
+  });
+
+  function num(id){
+    var v = parseFloat(document.getElementById(id).value);
+    return isFinite(v) && v > 0 ? v : 0;
+  }
+  function yen(n){ return Math.round(n).toLocaleString('ja-JP') + '円'; }
+  function calc(){
+    var cases = num('calcCases'), minutes = num('calcMinutes'),
+        rate = num('calcRate'), cost = num('calcCost');
+    var hours = cases * minutes / 60;
+    var gross = hours * rate;
+    var net = gross - cost;
+    document.getElementById('calcHours').textContent =
+      '月 ' + (Math.round(hours * 10) / 10).toLocaleString('ja-JP') + ' 時間';
+    document.getElementById('calcGross').textContent =
+      '時間換算の効果：月 ' + yen(gross) + '（年 ' + yen(gross * 12) + '）';
+    document.getElementById('calcNet').textContent =
+      '運用コスト差し引き：月 ' + (net < 0 ? '−' + yen(-net) : yen(net)) +
+      (net < 0 ? '（この前提では時間削減だけでは賄えません。誤り削減など他の効果も含めて判断してください）' : '');
+  }
+  ['calcCases','calcMinutes','calcRate','calcCost'].forEach(function(id){
+    document.getElementById(id).addEventListener('input', calc);
+  });
+  calc();
+})();
+</script>
+</body>
+</html>
